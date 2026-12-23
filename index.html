@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>For Afshu 🌸</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #060914;
+      --bg-mid: #121c3b;
+      --card-bg: #101830;
+      --card-border: rgba(255, 198, 224, 0.36);
+      --sakura: #ffbfd9;
+      --ice: #c7ecff;
+      --gold: #f8da95;
+      --text: #fbf8ff;
+      --muted: #ccd4eb;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100%;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(246, 142, 192, 0.2), transparent 42%),
+        radial-gradient(circle at 84% 18%, rgba(158, 214, 255, 0.16), transparent 46%),
+        linear-gradient(180deg, #1b2a56 0%, var(--bg-mid) 42%, var(--bg-deep) 100%);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .app {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 14px 14px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+    .badge {
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 191, 217, 0.36);
+      font-size: 12px;
+      color: var(--sakura);
+    }
+
+    .audio-pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(199, 236, 255, 0.45);
+      background: #18274c;
+      color: var(--ice);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .progress-wrap { width: 100%; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+    .progress-bar { height: 100%; width: 8%; background: linear-gradient(90deg, var(--ice), var(--sakura), var(--gold)); }
+
+    .vn-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.55);
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #0b1124;
+      border: 1px solid rgba(255, 214, 233, 0.24);
+    }
+
+    .stage img {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .stage.is-missing img { display: none; }
+
+    .fallback-art {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .stage.is-missing .fallback-art { display: flex; }
+
+    .fallback-art strong {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 30px;
+      font-style: italic;
+      color: var(--sakura);
+    }
+
+    .stage::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      background: radial-gradient(circle at center, transparent 52%, rgba(6, 9, 20, 0.65) 100%);
+    }
+
+    .scene-tag {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 5;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+      background: rgba(8, 12, 26, 0.82);
+      border: 1px solid rgba(255, 191, 217, 0.35);
+    }
+
+    .gate-cta {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: rgba(7, 11, 24, 0.55);
+      border: none;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .gate-btn {
+      padding: 15px 34px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: #150e22;
+      background: linear-gradient(135deg, var(--gold), var(--sakura));
+      box-shadow: 0 0 28px rgba(248, 218, 149, 0.55);
+    }
+
+    .speaker-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+    .speaker { padding: 5px 13px; border-radius: 999px; font-weight: 700; background: rgba(255, 191, 217, 0.2); color: var(--sakura); border: 1px solid rgba(255, 191, 217, 0.38); }
+
+    .dialogue-box {
+      min-height: 98px;
+      padding: 15px 16px;
+      border-radius: 18px;
+      background: #090e1e;
+      border: 1px solid rgba(255, 206, 228, 0.18);
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 23px;
+      line-height: 1.44;
+      color: #fff;
+    }
+
+    .minigame {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px;
+      border-radius: 16px;
+      background: rgba(255, 191, 217, 0.1);
+      border: 1px dashed rgba(255, 191, 217, 0.5);
+      font-size: 13px;
+    }
+
+    .input-row { display: flex; gap: 8px; }
+    .input-row input {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: #070b16;
+      color: #fff;
+      font-size: 15px;
+    }
+
+    .controls { display: flex; gap: 10px; }
+    button.btn {
+      flex: 1;
+      padding: 14px 16px;
+      border-radius: 15px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: #1b2747;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.btn.primary { background: linear-gradient(135deg, #ff9ec9, #9fd2ff); color: #0b1022; border: none; }
+    button.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .theory-box {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+      padding: 22px 18px;
+      border-radius: 24px;
+      background: #121b36;
+      border: 1px solid rgba(248, 218, 149, 0.46);
+    }
+    .theory-box.active { display: flex; }
+
+    .theory-title {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 36px;
+      color: var(--gold);
+      text-align: center;
+    }
+
+    .theory-sub {
+      text-align: center;
+      font-size: 15px;
+      color: var(--sakura);
+      line-height: 1.55;
+      font-style: italic;
+    }
+
+    .envelope-btn {
+      width: 100%;
+      padding: 17px;
+      border-radius: 18px;
+      border: 1px solid rgba(248, 218, 149, 0.6);
+      background: #2b2345;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .letter {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      padding: 18px;
+      border-radius: 20px;
+      background: #0b1124;
+      border: 1px solid rgba(255, 191, 217, 0.34);
+      font-size: 15px;
+      line-height: 1.82;
+    }
+    .letter.open { display: flex; }
+
+    .highlight-time {
+      padding: 13px;
+      border-radius: 14px;
+      background: rgba(248, 218, 149, 0.14);
+      border: 1px solid rgba(248, 218, 149, 0.38);
+      color: var(--gold);
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .signoff {
+      color: var(--sakura);
+      font-style: italic;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 24px;
+    }
+
+    .status-note { font-size: 12px; color: var(--muted); text-align: center; }
+  </style>
+</head>
+<body>
+  <canvas id="snow-canvas"></canvas>
+
+  <main class="app">
+    <header class="topbar">
+      <div class="badge" id="date-badge">❄️ Dec 23, 2026 • Live</div>
+      <button class="audio-pill" id="audio-toggle" type="button" onclick="vnToggleAudio()">🎵 Play AUR</button>
+    </header>
+
+    <div class="progress-wrap"><div class="progress-bar" id="progress-bar"></div></div>
+
+    <section class="vn-card" id="vn-card">
+      <div class="stage is-missing" id="stage">
+        <span class="scene-tag" id="scene-tag">✨ Scene 1 / 12</span>
+        <div class="fallback-art">
+          <strong>Afshu in Real Life 🌸</strong>
+          <span id="fallback-file">Drop 63786.jpg next to index.html</span>
+          <span style="font-size:12px;color:var(--ice);">Even the best anime frame couldn't compete with her. ✨</span>
+        </div>
+        <img id="scene-img" src="63786.jpg" alt="" onload="vnImgCheck()" onerror="vnImgFail()" />
+        <button class="gate-cta" id="gate-overlay" type="button" onclick="vnOpenGate()">
+          <span class="gate-btn">⛩️ OPEN</span>
+          <span style="font-size:12px;color:var(--ice);">Tap to read what I couldn't say out loud 🌙</span>
+        </button>
+      </div>
+
+      <div class="speaker-row">
+        <span class="speaker" id="speaker-pill">🌊 Giyu</span>
+        <span style="color:var(--muted);" id="scene-caption">🌹 Roses in the snow</span>
+      </div>
+
+      <div class="dialogue-box" id="dialogue-text">Snow is falling tonight... and even with Giyu and Shinobu right here, no anime frame could ever match her beauty. ❄️🌸</div>
+
+      <div class="minigame" id="minigame">
+        <div style="color:var(--sakura);font-weight:700;">🐷 Memory Check — Hint: piggy</div>
+        <div class="input-row">
+          <input id="nickname-input" type="text" placeholder="Type her nickname..." autocomplete="off" />
+          <button class="btn primary" type="button" style="flex:0 0 auto;" onclick="vnCheckNick()">Check ✨</button>
+        </div>
+        <div id="minigame-feedback" style="color:var(--gold);"></div>
+      </div>
+
+      <div class="controls">
+        <button class="btn" id="prev-btn" type="button" onclick="vnPrev()" disabled>← Back</button>
+        <button class="btn primary" id="next-btn" type="button" onclick="vnNext()">Next →</button>
+      </div>
+    </section>
+
+    <section class="theory-box" id="theory-box">
+      <div class="badge" style="align-self:center;">✨ Beyond Every Frame</div>
+      <h1 class="theory-title">For You, Afshu 🌙</h1>
+      <p class="theory-sub">Anime gave us the glow, the snow, and the quiet magic... yet the moment you stepped into my life, no drawing on earth could match you. 🌷</p>
+
+      <button class="envelope-btn" id="open-letter-btn" type="button" onclick="vnToggleLetter()">💌 Tap to Open My Confession Letter</button>
+
+      <article class="letter" id="confession-letter">
+        <p>Afshu, I didn't make this to steal any spotlight, make a scene, or turn your life into some dramatic show—I just wanted you to hear the most honest, unfiltered truth from me, one last time without any walls between us. 🌙🤍✨ I still remember the exact moment you told me not to write sad shayaris, and swear to God, from that day on I genuinely lost that ability—every verse just stopped coming out. 🖋️🥀 I know you cried on those nights, and it still wrecks me knowing you had to swallow all that pain by yourself. Please don't carry the whole blame on your shoulders—I was always in your corner, and I unblocked you the very next day after our breakup because my heart never knew how to truly lock you out. 🫶🏻🌧️ I'm not going to dress February up as something clean or pretend it didn't break you—family pressure, background differences, caste realities, and the sheer weight of where both of us stood scared me down to my bones, and instead of being strong enough to stand in that fire with you, I backed away. 🫠💔 When you came back asking for us again, I dropped it not because you stopped mattering, and not because my love faded—truth is, my heart never even dared to love anyone other than you—but because I couldn't look you in the eye and honestly lie that I could promise you a safe future without dragging you through hell later, and I know that choice still felt like abandonment, and that weight is mine to own. 🌊🕯️ Up until this very moment, mai aaj tak ek lafz bhi galat ni bol paya aapke upr... jinke sath acha waqt nibhate h unhe galat ni kehte. 🕊️🌸</p>
+        <div class="highlight-time">Even if you don't wanna come, I'm begging for just three minutes — 23:59 of Dec 31 to 00:02 of Jan 1 — so my year ends and starts with the most beautiful thing it ever knew. ❄️⏳🌷</div>
+        <p class="signoff">— Still yours in the quietest, truest way. 🤍</p>
+      </article>
+
+      <div class="controls">
+        <button class="btn" type="button" onclick="vnRender()">⛩️ Back to Gate</button>
+        <button class="btn primary" type="button" onclick="vnReplay()">🔄 Replay</button>
+      </div>
+    </section>
+
+    <p class="status-note" id="audio-status">🎶 Flat-root assets: 63786.jpg–63790.jpg &amp; aur-song.mp3</p>
+  </main>
+
+  <audio id="aur-audio" src="aur-song.mp3" loop preload="metadata"></audio>
+
+  <script>
+    var VN_SCENES = [
+      { badge: "❄️ Dec 23, 2026 • Live", speaker: "🌊 Giyu", caption: "🌹 Roses in the snow", img: "63786.jpg", text: "Snow is falling tonight... and even with Giyu and Shinobu right here, no anime frame could ever match her beauty. ❄️🌸" },
+      { badge: "🤍 First Memory", speaker: "🦋 Shinobu", caption: "🫶🏻 Holding hands", img: "63788.jpg", text: "Remember how one tiny text turned into hours of talking—like she walked straight out of a dream into real life? ✨" },
+      { badge: "🌙 Late Nights", speaker: "🌊 Giyu", caption: "🕯️ Quiet warmth", img: "63788.jpg", text: "Even when I barely knew how to say things out loud, your hand in mine made everything calm. 🤍" },
+      { badge: "😌 Jealousy Chat", speaker: "🦋 Shinobu", caption: "🌸 Teasing you", img: "63788.jpg", text: "Oh, don't pretend you weren't jealous when someone else smiled at me—it was adorable. 💕" },
+      { badge: "🐷 Inside Jokes", speaker: "🌊 Giyu", caption: "✨ Before the quiz", img: "63788.jpg", text: "Before we open the next chapter, let's see if you still remember what I call you. 🌷" },
+      { badge: "💌 Nickname Check", speaker: "🦋 Shinobu", caption: "🎯 Pass or get caught", img: "63788.jpg", text: "Type the nickname right and we both smile. Miss it... and well, Giyu is right there. 🫠", isMiniGame: true },
+      { badge: "🗓️ August 10", speaker: "🌊 Giyu", caption: "🌷 The confession", img: "63787.jpg", text: "On Aug 10... they both finally came close. 🤍" },
+      { badge: "🗓️ August 10", speaker: "🦋 Shinobu", caption: "✨ Start of a loving life", img: "63787.jpg", text: "And confessed everything to each other—the start of a loving life together. 🌸" },
+      { badge: "🌙 Loyal & True", speaker: "🌊 Giyu", caption: "😴 Caught red-handed", img: "63787.jpg", text: "Both loyal, both true... sometimes I slept despite her telling me not to. 🫠" },
+      { badge: "⚡ Interruption", speaker: "🦋 Shinobu", caption: "😤 No excuses!", img: "63787.jpg", text: "WHAT SOMETIMES?! ALWAYSS!!! 💢" },
+      { badge: "🙃 Guilty", speaker: "🌊 Giyu", caption: "🤍 Zero defense", img: "63787.jpg", text: "Yah, yah... always.. 🌷" },
+      { badge: "⛩️ The Gate", speaker: "🌊🦋 Giyu & Shinobu", caption: "✨ Tap OPEN to continue", img: "63790.jpg", text: "We guided you here tonight, now you have to see. ❄️", isGate: true }
+    ];
+
+    var vnIdx = 0;
+    var vnOverride = null;
+
+    function vnLiveDateLabel() {
+      try {
+        var now = new Date();
+        return "❄️ " + now.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) + " • Live";
+      } catch (e) {
+        return "❄️ Dec 23, 2026 • Live";
+      }
+    }
+
+    function vnImgCheck() {
+      var img = document.getElementById("scene-img");
+      var stage = document.getElementById("stage");
+      if (img && stage && img.naturalWidth > 0) {
+        stage.classList.remove("is-missing");
+      }
+    }
+
+    function vnImgFail() {
+      var stage = document.getElementById("stage");
+      if (stage) stage.classList.add("is-missing");
+    }
+
+    function vnRender() {
+      var s = VN_SCENES[vnIdx];
+      document.getElementById("vn-card").style.display = "flex";
+      document.getElementById("theory-box").classList.remove("active");
+      document.getElementById("date-badge").textContent = vnIdx === 0 ? vnLiveDateLabel() : s.badge;
+      document.getElementById("scene-tag").textContent = "✨ Scene " + (vnIdx + 1) + " / " + VN_SCENES.length;
+      document.getElementById("speaker-pill").textContent = s.speaker;
+      document.getElementById("scene-caption").textContent = s.caption;
+      document.getElementById("dialogue-text").textContent = s.text;
+
+      var activeImg = (s.isMiniGame && vnOverride) ? vnOverride : s.img;
+      document.getElementById("fallback-file").textContent = "Drop " + activeImg + " next to index.html";
+
+      var img = document.getElementById("scene-img");
+      var stage = document.getElementById("stage");
+      stage.classList.add("is-missing");
+      img.src = activeImg;
+      if (img.complete && img.naturalWidth > 0) {
+        stage.classList.remove("is-missing");
+      }
+
+      document.getElementById("gate-overlay").style.display = s.isGate ? "flex" : "none";
+      document.getElementById("minigame").style.display = s.isMiniGame ? "flex" : "none";
+      document.getElementById("prev-btn").disabled = (vnIdx === 0);
+      document.getElementById("next-btn").disabled = Boolean(s.isGate);
+      document.getElementById("next-btn").textContent = s.isGate ? "⛩️ Tap OPEN" : "Next →";
+      document.getElementById("progress-bar").style.width = Math.round(((vnIdx + 1) / VN_SCENES.length) * 100) + "%";
+    }
+
+    function vnNext() { if (vnIdx < VN_SCENES.length - 1) { vnIdx++; vnRender(); } }
+    function vnPrev() { if (vnIdx > 0) { vnIdx--; vnRender(); } }
+
+    function vnCheckNick() {
+      var val = (document.getElementById("nickname-input").value || "").trim().toLowerCase();
+      if (val === "piggy") {
+        vnOverride = "63787.jpg";
+        document.getElementById("minigame-feedback").textContent = "Spot on! Tap Next → 🌷";
+        document.getElementById("next-btn").disabled = false;
+      } else {
+        vnOverride = "63789.jpg";
+        document.getElementById("minigame-feedback").textContent = "Try 'piggy' again or tap Next → 💔";
+      }
+      vnRender();
+    }
+
+    function vnOpenGate() {
+      document.getElementById("vn-card").style.display = "none";
+      document.getElementById("theory-box").classList.add("active");
+      document.getElementById("progress-bar").style.width = "100%";
+    }
+
+    function vnToggleLetter() {
+      var l = document.getElementById("confession-letter");
+      var b = document.getElementById("open-letter-btn");
+      l.classList.toggle("open");
+      b.textContent = l.classList.contains("open") ? "💌 Hide Confession Letter" : "💌 Tap to Open My Confession Letter";
+    }
+
+    function vnReplay() {
+      vnIdx = 0;
+      vnOverride = null;
+      document.getElementById("confession-letter").classList.remove("open");
+      document.getElementById("open-letter-btn").textContent = "💌 Tap to Open My Confession Letter";
+      vnRender();
+    }
+
+    function vnToggleAudio() {
+      var a = document.getElementById("aur-audio");
+      var b = document.getElementById("audio-toggle");
+      var st = document.getElementById("audio-status");
+      if (!a) return;
+      if (a.paused) {
+        var p = a.play();
+        if (p && p.then) {
+          p.then(function () { b.textContent = "⏸️ Pause AUR"; st.textContent = "🎶 Playing AUR track"; })
+           .catch(function () { st.textContent = "Put aur-song.mp3 next to index.html to pla
